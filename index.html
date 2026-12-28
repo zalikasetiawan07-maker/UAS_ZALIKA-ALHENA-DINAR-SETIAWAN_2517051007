@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RuangCitra</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">RC</div>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-name">RuangCitra</span>
+            <span class="version-badge">v1.0</span>
+          </div>
+        </div>
+      </div>
+      <div class="identity">Zalika Alhena Dinar Setiawan &middot; 2517051007</div>
+    </div>
+  </header>
+
+  <main class="app">
+    <!-- Tab Navigation -->
+    <nav class="tabs" role="tablist" aria-label="Menu RuangCitra">
+      <button class="tab-btn active" data-tab="color" role="tab">Konversi Warna</button>
+      <button class="tab-btn" data-tab="pixel" role="tab">Operasi Piksel</button>
+      <button class="tab-btn" data-tab="hist" role="tab">Histogram Citra</button>
+      <button class="tab-btn" data-tab="geom" role="tab">Transformasi Geometri</button>
+      <button class="tab-btn" data-tab="enhance" role="tab">Perbaikan Citra</button>
+      <button class="tab-btn" data-tab="compress" role="tab">Pemampatan Citra</button>
+    </nav>
+
+    <!-- Utility Bar: Source Image & Pixel Inspector -->
+    <section class="utility-grid">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Citra Masukan</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <label class="btn btn-primary btn-sm" for="uploadMain">Unggah Citra</label>
+            <input type="file" id="uploadMain" class="file-input-hidden" accept="image/*" />
+          </div>
+        </div>
+        <div class="source-controls">
+          <div class="sample-list" id="sampleButtons"></div>
+        </div>
+        <div class="source-meta" id="sourceMeta">Dimensi kerja: 320 × 240 px (76.800 piksel)</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Inspektor Piksel</span>
+          <span class="inspector-target" id="inspLabel">Arahkan kursor ke kanvas</span>
+        </div>
+        <div class="inspector-body">
+          <div class="inspector-swatch" id="inspSwatch"></div>
+          <div class="inspector-pills">
+            <div>Koordinat: <span id="inspCoord">(–, –)</span></div>
+            <div>RGB: <span id="inspRGB">–, –, –</span></div>
+            <div>Gray: <span id="inspGray">–</span></div>
+            <div>HSV: <span id="inspHSV">–°, –%, –%</span></div>
+            <div>YCbCr: <span id="inspYCbCr">–, –, –</span></div>
+            <div>Hex: <span id="inspHex">#––––––</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: KONVERSI WARNA -->
+    <section class="panel active" id="panel-color">
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="mode-bar" id="colorModes">
+          <button class="mode-btn active" data-mode="gray">RGB ke Grayscale</button>
+          <button class="mode-btn" data-mode="binary">RGB ke Biner</button>
+          <button class="mode-btn" data-mode="hsv">RGB ke HSV</button>
+          <button class="mode-btn" data-mode="ycbcr">RGB ke YCbCr</button>
+        </div>
+
+        <div class="controls-row" id="colorControls">
+          <div class="control-group" id="ctrlGrayMethod">
+            <label>Metode Luminansi</label>
+            <select id="grayMethod">
+              <option value="bt601">ITU-R BT.601 (0.299R + 0.587G + 0.114B)</option>
+              <option value="avg">Rata-rata ((R + G + B) / 3)</option>
+              <option value="bt709">ITU-R BT.709 (0.2126R + 0.7152G + 0.0722B)</option>
+            </select>
+          </div>
+          <div class="control-group" id="ctrlBinThresh" style="display:none; min-width:220px;">
+            <label>Ambang (Threshold T) <span class="val" id="valColorBinT">128</span></label>
+            <input type="range" id="colorBinT" min="0" max="255" value="128" />
+          </div>
+          <div class="control-group" id="ctrlHsvView" style="display:none;">
+            <label>Tampilan Kanal HSV</label>
+            <select id="hsvView">
+              <option value="composite">Komposit (H→R, S→G, V→B)</option>
+              <option value="h">Kanal Hue (H: 0°–360°)</option>
+              <option value="s">Kanal Saturation (S: 0–1)</option>
+              <option value="v">Kanal Value (V: 0–1)</option>
+            </select>
+          </div>
+          <div class="control-group" id="ctrlYcbcrView" style="display:none;">
+            <label>Tampilan Kanal YCbCr</label>
+            <select id="ycbcrView">
+              <option value="composite">Komposit (Y→R, Cb→G, Cr→B)</option>
+              <option value="y">Kanal Y (Luminance)</option>
+              <option value="cb">Kanal Cb (Chrominance Blue)</option>
+              <option value="cr">Kanal Cr (Chrominance Red)</option>
+            </select>
+          </div>
+          <button class="btn btn-sm" id="btnDlColor" style="margin-left:auto;">Unduh Hasil PNG</button>
+        </div>
+
+        <div class="canvas-grid-2">
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Citra Asli (RGB)</span>
+              <span class="canvas-sub" id="colorOrigSub">–</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvColorOrig"></canvas></div>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label" id="colorOutTitle">Hasil Konversi</span>
+              <span class="canvas-sub" id="colorOutSub">–</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvColorOut"></canvas></div>
+          </div>
+        </div>
+
+        <div class="stats-strip" id="colorStats"></div>
+
+        <div class="formula-box">
+          <div class="formula-title" id="colorFormulaTitle">Rumus Konversi</div>
+          <div class="formula-math" id="colorFormulaMath">–</div>
+          <div class="formula-desc" id="colorFormulaDesc">–</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: OPERASI PIKSEL -->
+    <section class="panel" id="panel-pixel">
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="mode-bar" id="pixelCats">
+          <button class="mode-btn active" data-cat="arith">Operasi Aritmetika</button>
+          <button class="mode-btn" data-cat="logic">Operasi Logika</button>
+          <button class="mode-btn" data-cat="intensity">Operasi Intensitas</button>
+          <button class="mode-btn" data-cat="thresh">Operasi Ambang</button>
+        </div>
+
+        <div class="controls-row" id="pixelControls">
+          <div class="control-group" style="min-width:190px;">
+            <label>Operasi</label>
+            <select id="pixelOp"></select>
+          </div>
+
+          <div class="control-group" id="ctrlImgB">
+            <label>Citra Kedua (B)</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="imgBSelect">
+                <option value="grad">Gradien Diagonal</option>
+                <option value="circle">Lingkaran Konsentris</option>
+                <option value="checker">Pola Kotak Catur</option>
+                <option value="half">Topeng Setengah Bidang</option>
+                <option value="upload" id="optImgBUpload" disabled>Citra Unggahan</option>
+              </select>
+              <label class="btn btn-sm" for="uploadB">Unggah B</label>
+              <input type="file" id="uploadB" class="file-input-hidden" accept="image/*" />
+            </div>
+          </div>
+
+          <div class="control-group" id="ctrlArithDiffMode" style="display:none;">
+            <label>Mode Pengurangan</label>
+            <select id="arithDiffMode">
+              <option value="abs">Absolut |A - B|</option>
+              <option value="clamp">Clamp max(0, A - B)</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="ctrlArithGain" style="display:none; min-width:190px;">
+            <label>Faktor Skala / Bobot <span class="val" id="valArithGain">1.00</span></label>
+            <input type="range" id="arithGain" min="0.2" max="2.0" step="0.05" value="1.0" />
+          </div>
+
+          <div class="control-group" id="ctrlLogicMode" style="display:none;">
+            <label>Mode Logika</label>
+            <select id="logicMode">
+              <option value="binary">Biner (Thresholding)</option>
+              <option value="bitwise">Bitwise 8-bit (RGB)</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="ctrlLogicT" style="display:none; min-width:180px;">
+            <label>Ambang Biner <span class="val" id="valLogicT">128</span></label>
+            <input type="range" id="logicT" min="0" max="255" value="128" />
+          </div>
+
+          <div class="control-group" id="ctrlBrightness" style="display:none; min-width:210px;">
+            <label>Pergeseran Brightness (b) <span class="val" id="valBrightness">40</span></label>
+            <input type="range" id="pxBrightness" min="-150" max="150" value="40" />
+          </div>
+
+          <div class="control-group" id="ctrlContrast" style="display:none; min-width:210px;">
+            <label>Faktor Contrast (&alpha;) <span class="val" id="valContrast">1.50</span></label>
+            <input type="range" id="pxContrast" min="0.2" max="3.0" step="0.05" value="1.5" />
+          </div>
+
+          <div class="control-group" id="ctrlGlobalT" style="display:none; min-width:210px;">
+            <label>Global Threshold (T) <span class="val" id="valGlobalT">128</span></label>
+            <input type="range" id="pxGlobalT" min="0" max="255" value="128" />
+          </div>
+          <button class="btn btn-sm" id="btnOtsu" style="display:none;">Hitung Otsu Otomatis</button>
+
+          <div class="control-group" id="ctrlAdaptBlock" style="display:none; min-width:190px;">
+            <label>Ukuran Blok Lokal <span class="val" id="valAdaptBlock">15×15</span></label>
+            <input type="range" id="pxAdaptBlock" min="3" max="31" step="2" value="15" />
+          </div>
+          <div class="control-group" id="ctrlAdaptC" style="display:none; min-width:170px;">
+            <label>Konstanta C <span class="val" id="valAdaptC">6</span></label>
+            <input type="range" id="pxAdaptC" min="-20" max="30" value="6" />
+          </div>
+
+          <button class="btn btn-sm" id="btnDlPixel" style="margin-left:auto;">Unduh Hasil PNG</button>
+        </div>
+
+        <div class="canvas-grid-3" id="pixelCanvasGrid3">
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Citra A (Utama)</span>
+              <span class="canvas-sub">Masukan</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvPxA"></canvas></div>
+          </div>
+          <div class="canvas-box" id="boxPxB">
+            <div class="canvas-box-head">
+              <span class="canvas-label" id="lblPxB">Citra B (Kedua)</span>
+              <span class="canvas-sub" id="subPxB">Operan B</span>
+            </div>
+            <div class="canvas-wrap" id="wrapPxB"><canvas id="cvPxB"></canvas></div>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Hasil Operasi</span>
+              <span class="canvas-sub" id="pxOutSub">–</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvPxOut"></canvas></div>
+          </div>
+        </div>
+
+        <div id="intensityCurveCard" style="display:none;" class="canvas-box">
+          <div class="canvas-box-head">
+            <span class="canvas-label">Kurva Pemetaan Intensitas s = T(r)</span>
+            <span class="canvas-sub">Garis putus-putus: identitas s = r</span>
+          </div>
+          <canvas id="cvIntensityCurve" class="mini-chart-canvas" width="900" height="160"></canvas>
+        </div>
+
+        <div class="stats-strip" id="pixelStats"></div>
+
+        <div class="formula-box">
+          <div class="formula-title" id="pixelFormulaTitle">Rumus Operasi Piksel</div>
+          <div class="formula-math" id="pixelFormulaMath">–</div>
+          <div class="formula-desc" id="pixelFormulaDesc">–</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTOGRAM CITRA -->
+    <section class="panel" id="panel-hist">
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="mode-bar" id="histModes">
+          <button class="mode-btn active" data-mode="analysis">Analisis Histogram</button>
+          <button class="mode-btn" data-mode="stretch">Histogram Stretching</button>
+          <button class="mode-btn" data-mode="match">Histogram Matching</button>
+        </div>
+
+        <!-- Analysis view -->
+        <div id="histAnalysisView" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="controls-row">
+            <div class="control-group">
+              <label>Jenis Grafik</label>
+              <select id="histType">
+                <option value="gray">Histogram Grayscale</option>
+                <option value="rgb">Histogram RGB (Overlay)</option>
+                <option value="norm">Histogram Normalisasi p(rₖ)</option>
+              </select>
+            </div>
+            <label class="checkbox-label">
+              <input type="checkbox" id="histShowCdf" /> Tampilkan kurva CDF kumulatif
+            </label>
+          </div>
+
+          <div class="canvas-grid-2">
+            <div class="canvas-box">
+              <div class="canvas-box-head">
+                <span class="canvas-label">Citra Analisis</span>
+                <span class="canvas-sub" id="histImgSub">–</span>
+              </div>
+              <div class="canvas-wrap"><canvas id="cvHistOrig"></canvas></div>
+            </div>
+            <div class="canvas-box">
+              <div class="canvas-box-head">
+                <span class="canvas-label" id="histChartTitle">Histogram Grayscale</span>
+                <span class="canvas-sub">Intensitas 0–255</span>
+              </div>
+              <canvas id="cvHistChart" class="chart-canvas" width="640" height="220"></canvas>
+            </div>
+          </div>
+
+          <div class="stats-strip" id="histStats"></div>
+        </div>
+
+        <!-- Stretching view -->
+        <div id="histStretchView" style="display:none; flex-direction:column; gap:14px;">
+          <div class="controls-row">
+            <div class="control-group">
+              <label>Mode Kanal</label>
+              <select id="stretchMode">
+                <option value="y">Luminance (YCbCr Y)</option>
+                <option value="gray">Grayscale</option>
+                <option value="rgb">Per Kanal RGB</option>
+              </select>
+            </div>
+            <div class="control-group" style="min-width:200px;">
+              <label>Persentil Clipping <span class="val" id="valStretchClip">0% – 100%</span></label>
+              <input type="range" id="stretchClip" min="0" max="5" step="0.5" value="0" />
+            </div>
+            <button class="btn btn-sm" id="btnDlStretch" style="margin-left:auto;">Unduh Hasil PNG</button>
+          </div>
+
+          <div class="canvas-grid-2">
+            <div class="canvas-box">
+              <div class="canvas-box-head">
+                <span class="canvas-label">Citra Asli</span>
+                <span class="canvas-sub" id="stretchOrigRange">–</span>
+              </div>
+              <div class="canvas-wrap"><canvas id="cvStretchOrig"></canvas></div>
+              <canvas id="cvStretchHistBefore" class="mini-chart-canvas" width="560" height="150"></canvas>
+            </div>
+            <div class="canvas-box">
+              <div class="canvas-box-head">
+                <span class="canvas-label">Hasil Histogram Stretching</span>
+                <span class="canvas-sub" id="stretchOutRange">–</span>
+              </div>
+              <div class="canvas-wrap"><canvas id="cvStretchOut"></canvas></div>
+              <canvas id="cvStretchHistAfter" class="mini-chart-canvas" width="560" height="150"></canvas>
+            </div>
+          </div>
+          <div class="stats-strip" id="stretchStats"></div>
+        </div>
+
+        <!-- Matching view -->
+        <div id="histMatchView" style="display:none; flex-direction:column; gap:14px;">
+          <div class="controls-row">
+            <div class="control-group" style="min-width:210px;">
+              <label>Distribusi Target / Referensi</label>
+              <select id="matchTarget">
+                <option value="highcontrast">Target Kontras Tinggi (Bimodal)</option>
+                <option value="bright">Target Cenderung Terang</option>
+                <option value="dark">Target Cenderung Gelap</option>
+                <option value="gaussian">Target Normal Tengah (Gaussian)</option>
+                <option value="sample1">Citra Sampel: Gradien &amp; Bentuk</option>
+                <option value="sample2">Citra Sampel: Pemandangan Mini</option>
+                <option value="upload" id="optMatchUpload" disabled>Citra Referensi Unggahan</option>
+              </select>
+            </div>
+            <label class="btn btn-sm" for="uploadRef">Unggah Referensi</label>
+            <input type="file" id="uploadRef" class="file-input-hidden" accept="image/*" />
+            <div class="control-group">
+              <label>Mode Kanal</label>
+              <select id="matchChannel">
+                <option value="gray">Grayscale</option>
+                <option value="rgb">Per Kanal RGB</option>
+              </select>
+            </div>
+            <button class="btn btn-sm" id="btnDlMatch" style="margin-left:auto;">Unduh Hasil PNG</button>
+          </div>
+
+          <div class="canvas-grid-3">
+            <div class="canvas-box">
+              <div class="canvas-box-head"><span class="canvas-label">Citra Asal</span></div>
+              <div class="canvas-wrap"><canvas id="cvMatchOrig"></canvas></div>
+              <canvas id="cvMatchHistOrig" class="mini-chart-canvas" width="420" height="135"></canvas>
+            </div>
+            <div class="canvas-box">
+              <div class="canvas-box-head"><span class="canvas-label">Histogram / Citra Target</span></div>
+              <div class="canvas-wrap"><canvas id="cvMatchRef"></canvas></div>
+              <canvas id="cvMatchHistRef" class="mini-chart-canvas" width="420" height="135"></canvas>
+            </div>
+            <div class="canvas-box">
+              <div class="canvas-box-head"><span class="canvas-label">Hasil Matching</span></div>
+              <div class="canvas-wrap"><canvas id="cvMatchOut"></canvas></div>
+              <canvas id="cvMatchHistOut" class="mini-chart-canvas" width="420" height="135"></canvas>
+            </div>
+          </div>
+          <div class="stats-strip" id="matchStats"></div>
+        </div>
+
+        <div class="formula-box">
+          <div class="formula-title" id="histFormulaTitle">Rumus Histogram</div>
+          <div class="formula-math" id="histFormulaMath">–</div>
+          <div class="formula-desc" id="histFormulaDesc">–</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TRANSFORMASI GEOMETRI -->
+    <section class="panel" id="panel-geom">
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="controls-row">
+          <div class="control-group" style="min-width:155px;">
+            <label>Translasi X (tₓ) <span class="val" id="valTx">0 px</span></label>
+            <input type="range" id="geomTx" min="-160" max="160" value="0" />
+          </div>
+          <div class="control-group" style="min-width:155px;">
+            <label>Translasi Y (tᵧ) <span class="val" id="valTy">0 px</span></label>
+            <input type="range" id="geomTy" min="-120" max="120" value="0" />
+          </div>
+          <div class="control-group" style="min-width:165px;">
+            <label>Rotasi (&theta;) <span class="val" id="valRot">0°</span></label>
+            <input type="range" id="geomRot" min="-180" max="180" value="0" />
+          </div>
+          <div class="control-group" style="min-width:150px;">
+            <label>Skala X (sₓ) <span class="val" id="valSx">1.00×</span></label>
+            <input type="range" id="geomSx" min="0.25" max="2.5" step="0.05" value="1" />
+          </div>
+          <div class="control-group" style="min-width:150px;">
+            <label>Skala Y (sᵧ) <span class="val" id="valSy">1.00×</span></label>
+            <input type="range" id="geomSy" min="0.25" max="2.5" step="0.05" value="1" />
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="geomLockScale" checked /> Kunci rasio
+          </label>
+        </div>
+
+        <div class="controls-row">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Flipping:</span>
+            <button class="btn btn-sm" id="btnFlipH">Horizontal</button>
+            <button class="btn btn-sm" id="btnFlipV">Vertikal</button>
+            <button class="btn btn-sm" id="btnFlipHV">Diagonal</button>
+          </div>
+          <div class="control-group" style="min-width:185px;">
+            <label>Metode Interpolasi</label>
+            <select id="geomInterp">
+              <option value="bilinear">Bilinear (Halus)</option>
+              <option value="nearest">Nearest Neighbor (Cepat)</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button class="btn btn-sm" id="btnGeomReset">Reset Transformasi</button>
+            <button class="btn btn-sm" id="btnDlGeom">Unduh Hasil PNG</button>
+          </div>
+        </div>
+
+        <div class="canvas-grid-2">
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Citra Asli</span>
+              <span class="canvas-sub" id="geomOrigSub">–</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvGeomOrig"></canvas></div>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Hasil Transformasi</span>
+              <span class="canvas-sub" id="geomOutSub">–</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvGeomOut"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card" style="background:var(--bg-elevated); padding:14px;">
+          <div class="matrix-layout">
+            <div>
+              <div class="formula-title" style="margin-bottom:8px;">Matriks Homogen 3×3 (Live)</div>
+              <div class="matrix-3x3" id="geomMatrix">
+                <div>1.000</div><div>0.000</div><div>0.000</div>
+                <div>0.000</div><div>1.000</div><div>0.000</div>
+                <div>0.000</div><div>0.000</div><div>1.000</div>
+              </div>
+            </div>
+            <div class="formula-box" style="border:none; background:transparent; padding:0;">
+              <div class="formula-title">Urutan Transformasi &amp; Pemetaan Mundur (Inverse Mapping)</div>
+              <div class="formula-math">M = T(cₓ+tₓ, cᵧ+tᵧ) · R(&theta;) · S(sₓ, sᵧ) · F(fₓ, fᵧ) · T(-cₓ, -cᵧ)</div>
+              <div class="formula-desc">
+                Setiap piksel tujuan (x', y') dipetakan kembali ke koordinat sumber menggunakan matriks invers (x, y, 1)ᵀ = M⁻¹ · (x', y', 1)ᵀ agar tidak muncul lubang kosong saat rotasi maupun pembesaran.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PERBAIKAN CITRA -->
+    <section class="panel" id="panel-enhance">
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="controls-row">
+          <div class="control-group" style="min-width:230px;">
+            <label>Nilai Gamma (&gamma;) <span class="val" id="valGamma">0.60</span></label>
+            <input type="range" id="enhGamma" min="0.2" max="3.5" step="0.05" value="0.6" />
+          </div>
+          <div class="control-group">
+            <label>Mode Kanal Pemrosesan</label>
+            <select id="enhMode">
+              <option value="y">Luminance (YCbCr Y) — warna tetap alami</option>
+              <option value="gray">Grayscale</option>
+              <option value="rgb">Per Kanal RGB</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; margin-left:auto; flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btnGammaDark">Preset Gelap (&gamma;=0.5)</button>
+            <button class="btn btn-sm" id="btnGammaBright">Preset Redupkan (&gamma;=1.8)</button>
+          </div>
+        </div>
+
+        <div class="canvas-grid-3">
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Citra Asli</span>
+              <span class="canvas-sub" id="enhOrigSub">–</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvEnhOrig"></canvas></div>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Gamma Correction</span>
+              <span class="canvas-sub" id="enhGammaSub">&gamma; = 0.60</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvEnhGamma"></canvas></div>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Histogram Equalization</span>
+              <span class="canvas-sub">Perataan CDF</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvEnhEq"></canvas></div>
+          </div>
+        </div>
+
+        <div class="canvas-grid-2">
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Kurva Transformasi Gamma</span>
+              <span class="canvas-sub">s = 255 · (r / 255)^&gamma;</span>
+            </div>
+            <canvas id="cvGammaCurve" class="mini-chart-canvas" width="560" height="165"></canvas>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Perbandingan Histogram Luminansi</span>
+              <span class="canvas-sub">Asli (abu) · Gamma (biru muda) · Eq (biru)</span>
+            </div>
+            <canvas id="cvEnhHist" class="mini-chart-canvas" width="560" height="165"></canvas>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Metrik Kuantitatif</th>
+                <th>Citra Asli</th>
+                <th>Gamma Correction</th>
+                <th>Histogram Equalization</th>
+              </tr>
+            </thead>
+            <tbody id="enhTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="canvas-grid-2">
+          <div class="formula-box">
+            <div class="formula-title">Gamma Correction (Power-Law)</div>
+            <div class="formula-math">s = 255 · (r / 255)^&gamma;</div>
+            <div class="formula-desc">
+              Non-linear namun deterministik. Nilai &gamma; &lt; 1 mengangkat detail area gelap, sedangkan &gamma; &gt; 1 meredupkan area terlalu terang. Cocok untuk penyesuaian eksposur terkontrol tanpa menggeser distribusi relatif secara ekstrem.
+            </div>
+          </div>
+          <div class="formula-box">
+            <div class="formula-title">Histogram Equalization</div>
+            <div class="formula-math">sₖ = round(255 · &Sigma;ⱼ₌₀ᵏ nⱼ / N)</div>
+            <div class="formula-desc">
+              Otomatis meratakan fungsi distribusi kumulatif (CDF) sehingga rentang dinamis tersebar penuh 0–255. Efektif untuk citra berkontras rendah, tetapi berpotensi memperkuat derau (noise) di area seragam.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: PEMAMPATAN CITRA -->
+    <section class="panel" id="panel-compress">
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="controls-row">
+          <div class="control-group" style="min-width:230px;">
+            <label>Kualitas DCT (Q) <span class="val" id="valDctQ">50</span></label>
+            <input type="range" id="compDctQ" min="1" max="100" value="50" />
+          </div>
+          <div class="control-group" style="min-width:220px;">
+            <label>Mode Uji RLE</label>
+            <select id="rleQuantMode">
+              <option value="lossless">Lossless Murni (256 level, 8-bit)</option>
+              <option value="step16">Uji Kuantisasi 16-level (simulasi deret panjang)</option>
+              <option value="binary">Uji Biner (2 level, ambang 128)</option>
+            </select>
+          </div>
+          <span class="note-inline" style="margin-left:auto;">Klik kanvas DCT atau Asli untuk memilih blok 8×8</span>
+        </div>
+
+        <div class="canvas-grid-3">
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Citra Grayscale Asli</span>
+              <span class="canvas-sub" id="compRawSub">–</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvCompOrig"></canvas></div>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">DCT 8×8 + Kuantisasi</span>
+              <span class="canvas-sub" id="compDctSub">Lossy</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvCompDct"></canvas></div>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-box-head">
+              <span class="canvas-label">Rekonstruksi RLE</span>
+              <span class="canvas-sub" id="compRleSub">Lossless</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="cvCompRle"></canvas></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Metrik Pemampatan</th>
+                <th>Raw Grayscale (8-bit)</th>
+                <th>DCT 8×8 + Quantization (Lossy)</th>
+                <th>Run-Length Encoding (RLE)</th>
+              </tr>
+            </thead>
+            <tbody id="compTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card" style="background:var(--bg-elevated); padding:14px;">
+          <div class="card-header" style="margin-bottom:10px;">
+            <span class="card-title">Inspektor Blok DCT 8×8</span>
+            <span class="inspector-target" id="dctBlockLabel">Blok (–, –)</span>
+          </div>
+          <div class="dct-grid-wrap">
+            <div class="mat8-card">
+              <div class="mat8-title"><span>Piksel Asli (0–255)</span><span id="dctBlockOrigStat"></span></div>
+              <div class="mat8" id="matOrig8"></div>
+            </div>
+            <div class="mat8-card">
+              <div class="mat8-title"><span>Koefisien Terkuantisasi</span><span id="dctBlockZeroStat"></span></div>
+              <div class="mat8" id="matQuant8"></div>
+            </div>
+            <div class="mat8-card">
+              <div class="mat8-title"><span>Hasil Rekonstruksi IDCT</span><span id="dctBlockErrStat"></span></div>
+              <div class="mat8" id="matRecon8"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="background:var(--bg-elevated); padding:14px;">
+          <div class="card-header" style="margin-bottom:8px;">
+            <span class="card-title">Cuplikan Data RLE — Baris Tengah Citra</span>
+            <span class="inspector-target" id="rleRowMeta">–</span>
+          </div>
+          <div class="rle-stream" id="rleStream"></div>
+        </div>
+
+        <div class="canvas-grid-2">
+          <div class="formula-box">
+            <div class="formula-title">DCT 8×8 + Kuantisasi (Lossy)</div>
+            <div class="formula-math">F = C · (B - 128) · Cᵀ &nbsp;&rarr;&nbsp; Fq = round(F / Qs) &nbsp;&rarr;&nbsp; B' = Cᵀ · (Fq · Qs) · C + 128</div>
+            <div class="formula-desc">
+              Energi visual dipusatkan ke koefisien frekuensi rendah (sudut kiri atas/DC). Pembagian oleh matriks kuantisasi JPEG Q50 terskala membuang detail frekuensi tinggi menjadi nol sehingga ukuran berkurang drastis dengan trade-off galat PSNR. Estimasi ukuran dihitung dari jumlah koefisien non-nol ditambah penanda posisi/EOB (simulasi entropi blok 8×8).
+            </div>
+          </div>
+          <div class="formula-box">
+            <div class="formula-title">Run-Length Encoding (Lossless)</div>
+            <div class="formula-math">Raw: [v, v, v, v, v] &nbsp;&rarr;&nbsp; RLE: (v, 5) &nbsp;(2 byte/pasangan, maks run 255)</div>
+            <div class="formula-desc">
+              Mengganti deretan nilai piksel identik berurutan menjadi pasangan (nilai, panjang). Pada citra polos/berblok lebar rasio pemampatan tinggi dan identik tanpa galat (MSE = 0, PSNR = &infin;). Pada foto bergradasi halus ukuran RLE 2-byte dapat membesar dibandingkan raw.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>RuangCitra v1.0 &middot; Zalika Alhena Dinar Setiawan (2517051007)</footer>
+
+  <script src="js/utils.js"></script>
+  <script src="js/color.js"></script>
+  <script src="js/pixel.js"></script>
+  <script src="js/histogram.js"></script>
+  <script src="js/geometry.js"></script>
+  <script src="js/enhance.js"></script>
+  <script src="js/compression.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
